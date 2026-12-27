@@ -1,6 +1,7 @@
 package com.sdms.audit.entity;
 
 public enum AuditAction {
+    APPLICATION_CREATED,
     APPLICATION_FIELD_VERIFIED,
     APPLICATION_DISTRICT_VERIFIED,
     APPLICATION_APPROVED,

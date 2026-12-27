@@ -14,6 +14,7 @@ import com.sdms.scheme.entity.Scheme;
 import com.sdms.scheme.repository.SchemeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -22,6 +23,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
@@ -57,6 +59,7 @@ public class ApplicationService {
         application.setActive(true);
 
         Application saved = applicationRepository.save(application);
+        auditService.log(AuditAction.APPLICATION_CREATED, "Application", saved.getId());
         return mapToResponse(saved);
     }
 
@@ -127,6 +130,7 @@ public class ApplicationService {
         return mapToResponse(saved);
     }
 
+    @Transactional
     public ApplicationResponse approveByFinance(Long id, NotesRequest request) {
         Application application = getRequiredApplication(id);
 
@@ -135,13 +139,25 @@ public class ApplicationService {
         }
         validateStatus(application, ApplicationStatus.DISTRICT_VERIFIED);
 
+        // budget check: money already committed and this grant must not exceed the scheme budget
+        Scheme scheme = application.getScheme();
+        if (scheme.getTotalBudget() != null) {
+            BigDecimal committed = disbursementRepository.sumAmountBySchemeId(scheme.getId());
+            if (committed.add(scheme.getGrantAmount()).compareTo(scheme.getTotalBudget()) > 0) {
+                throw new IllegalStateException(
+                        "Cannot approve: scheme budget would be exceeded. Budget: " + scheme.getTotalBudget()
+                                + ", already committed: " + committed
+                                + ", this grant: " + scheme.getGrantAmount());
+            }
+        }
+
         application.setFinanceApproverNotes(request.getNotes());
         application.setStatus(ApplicationStatus.APPROVED);
         Application saved = applicationRepository.save(application);
 
         auditService.log(AuditAction.APPLICATION_APPROVED, "Application", saved.getId());
 
-        createMilestoneDisbursements(saved);  // creating the disbursements automatically here, once after the its status is approved
+        createMilestoneDisbursements(saved);
 
         return mapToResponse(saved);
     }
@@ -172,14 +188,14 @@ public class ApplicationService {
         disbursementRepository.save(new Disbursement(null, application, 3, milestone3Amount, DisbursementStatus.PENDING, null, null));
     }
 
-    public ApplicationResponse reject(Long id, RejectionRequest request) {
+    public ApplicationResponse reject(Long id, RejectionRequest request, String rejectedBy) {
         Application application = getRequiredApplication(id);
         if (application.getStatus() == ApplicationStatus.DISBURSED
                 || application.getStatus() == ApplicationStatus.REJECTED) {
             throw new IllegalStateException(
                     "Cannot reject an application that is already " + application.getStatus());
         }
-        application.setRejectedBy(request.getRejectedBy());
+        application.setRejectedBy(rejectedBy);
         application.setRejectionReason(request.getRejectionReason());
         application.setStatus(ApplicationStatus.REJECTED);
         Application saved = applicationRepository.save(application);

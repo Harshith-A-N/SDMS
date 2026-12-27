@@ -1,6 +1,7 @@
 package com.sdms.beneficiary.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -21,6 +22,7 @@ public class Beneficiary {
     private String fullName;
 
     @Column(nullable=false, unique = true)
+    @Pattern(regexp = "\\d{12}", message = "Aadhaar must be 12 digits")
     private String aadhaarNumber;
 
     @Column(nullable = false)

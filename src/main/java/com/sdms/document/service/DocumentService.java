@@ -1,5 +1,6 @@
 package com.sdms.document.service;
 
+import com.sdms.ai.repository.DocumentVerificationResultRepository;
 import com.sdms.application.entity.Application;
 import com.sdms.application.repository.ApplicationRepository;
 import com.sdms.auth.security.AuthenticatedUser;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import com.sdms.ai.service.DocumentVerificationService;
 
@@ -32,6 +34,7 @@ public class DocumentService {
     private final DocumentRepository documentRepository;
     private final ApplicationRepository applicationRepository;
     private final DocumentVerificationService documentVerificationService;
+    private final DocumentVerificationResultRepository verificationResultRepository;
 
     @Value("${document.upload-dir}")
     private String uploadDir;
@@ -58,7 +61,7 @@ public class DocumentService {
         validateFile(file);
 
         String storedFileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
-        Path folderPath = Paths.get(uploadDir, String.valueOf(applicationId));
+        Path folderPath = Paths.get(uploadDir, String.valueOf(applicationId)).toAbsolutePath();
         Path filePath = folderPath.resolve(storedFileName);
 
         try {
@@ -114,6 +117,7 @@ public class DocumentService {
         return document;
     }
 
+    @Transactional
     public void deleteDocument(Long documentId) {
         ApplicationDocument document = getRequiredDocument(documentId);
 
@@ -122,13 +126,18 @@ public class DocumentService {
             checkOwnership(document);
         }
 
+        // delete the AI result first (it points to the document)
+        verificationResultRepository.deleteByDocumentId(documentId);
+        //  delete the document row, and push it to the DB now
+        documentRepository.delete(document);
+        documentRepository.flush();
+
+        // only now delete the file. If this fails, the DB changes are rolled back.
         try {
             Files.deleteIfExists(Paths.get(document.getFilePath()));
         } catch (IOException e) {
             throw new RuntimeException("Failed to delete file from disk: " + e.getMessage());
         }
-
-        documentRepository.delete(document);
     }
 
     private void checkOwnership(ApplicationDocument document) {

@@ -9,6 +9,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import java.time.Duration;
 
 import java.util.Base64;
 import java.util.List;
@@ -18,8 +20,16 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class GeminiClient {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = createRestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+
+    private static RestTemplate createRestTemplate() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(10));
+        factory.setReadTimeout(Duration.ofSeconds(60));
+        return new RestTemplate(factory);
+    }
 
     @Value("${gemini.api.key}")
     private String apiKey;
@@ -56,7 +66,23 @@ public class GeminiClient {
 
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
 
-        Map<String, Object> response = restTemplate.postForObject(apiUrl, request, Map.class);
+        Map<String, Object> response = null;
+        int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                response = restTemplate.postForObject(apiUrl, request, Map.class);
+                break;
+            } catch (org.springframework.web.client.HttpServerErrorException.ServiceUnavailable e) {
+                // 503 = Google is overloaded right now; wait briefly and try again
+                if (attempt == maxAttempts) throw e;
+                try {
+                    Thread.sleep(2000L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
 
         return extractTextFromResponse(response);
     }

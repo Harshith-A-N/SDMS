@@ -30,4 +30,7 @@ public interface DisbursementRepository extends JpaRepository<Disbursement, Long
     BigDecimal sumAmountByStatus(@Param("status") DisbursementStatus status);
 
     List<Disbursement> findByApplication_Beneficiary_Id(Long beneficiaryId);
+
+    @Query("SELECT COALESCE(SUM(d.amount), 0) FROM Disbursement d WHERE d.application.scheme.id = :schemeId")
+    BigDecimal sumAmountBySchemeId(@Param("schemeId") Long schemeId);
 }

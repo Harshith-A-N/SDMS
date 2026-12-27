@@ -82,7 +82,9 @@ public class ApplicationController {
     @PreAuthorize("hasAnyRole('FIELD_OFFICER','DISTRICT_OFFICER','FINANCE_APPROVER')")
     @PatchMapping("/{id}/reject")
     public ResponseEntity<ApplicationResponse> reject(
-            @PathVariable Long id, @Valid @RequestBody RejectionRequest request) {
-        return ResponseEntity.ok(applicationService.reject(id, request));
+            @PathVariable Long id,
+            @Valid @RequestBody RejectionRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(applicationService.reject(id, request, authentication.getName()));
     }
 }

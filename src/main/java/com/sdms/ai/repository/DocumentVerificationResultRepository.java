@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface DocumentVerificationResultRepository extends JpaRepository<DocumentVerificationResult, Long> {
 
     Optional<DocumentVerificationResult> findByDocumentId(Long documentId);
+
+    void deleteByDocumentId(Long documentId);
 }

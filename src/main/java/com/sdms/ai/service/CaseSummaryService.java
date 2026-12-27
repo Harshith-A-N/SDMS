@@ -22,8 +22,13 @@ public class CaseSummaryService {
 
     public String generateSummary(Application application) {
         String prompt = buildPrompt(application);
-        // Text-only call — no image, so imageBytes and mimeType are null.
-        return geminiClient.generateContent(prompt, null, null);
+        try {
+            return geminiClient.generateContent(prompt, null, null);
+        } catch (Exception e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "AI summary is temporarily unavailable. Please try again in a moment.");
+        }
     }
 
     private String buildPrompt(Application application) {
@@ -31,7 +36,7 @@ public class CaseSummaryService {
         List<ApplicationDocument> documents = documentRepository.findByApplicationId(application.getId());
 
         StringBuilder prompt = new StringBuilder();
-        prompt.append("Write a short summary (4-6 sentences) for a government officer reviewing this subsidy application. ");
+        prompt.append("Do not tell the officer what decision to make; only point out what needs attention. Write a short summary (4-6 sentences) for a government officer reviewing this subsidy application. ");
         prompt.append("Plain, factual tone. Point out anything that needs the officer's attention.\n\n");
 
         prompt.append("Beneficiary: ").append(beneficiary.getFullName()).append("\n");
