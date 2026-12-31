@@ -93,6 +93,9 @@ export default function Register() {
           </p>
         </div>
 
+        <p className="rounded-md border border-accent bg-brand-50 p-3 text-sm">
+          This is a demonstration system. Please do not enter real Aadhaar or bank details.
+        </p>
         {SECTIONS.map((section) => (
           <fieldset key={section.title}>
             <legend className="w-full border-b border-brand-200 pb-2 font-display text-xl text-brand-900">
