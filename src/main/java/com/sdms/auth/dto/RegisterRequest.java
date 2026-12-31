@@ -44,7 +44,11 @@ public class RegisterRequest {
     @PositiveOrZero(message = "Annual income cannot be negative")
     private BigDecimal annualIncome;
 
+    @NotBlank(message = "Bank account number is required")
+    @Pattern(regexp = "\\d{9,18}", message = "Account number must be 9 to 18 digits")
     private String bankAccountNumber;
 
+    @NotBlank(message = "IFSC code is required")
+    @Pattern(regexp = "[A-Z]{4}0[A-Z0-9]{6}", message = "Enter a valid IFSC code, like SBIN0001234")
     private String ifscCode;
 }

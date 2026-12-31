@@ -87,4 +87,23 @@ public class ApplicationController {
             Authentication authentication) {
         return ResponseEntity.ok(applicationService.reject(id, request, authentication.getName()));
     }
+
+    @PreAuthorize("hasRole('BENEFICIARY')")
+    @PostMapping("/my-applications")
+    public ResponseEntity<ApplicationResponse> applyForScheme(
+            @RequestParam Long schemeId, Authentication authentication) {
+        AuthenticatedUser authUser = (AuthenticatedUser) authentication.getDetails();
+
+        boolean alreadyApplied = applicationService.getApplicationsByBeneficiary(authUser.getBeneficiaryId())
+                .stream()
+                .anyMatch(a -> a.getSchemeId().equals(schemeId) && !a.getStatus().name().equals("REJECTED"));
+        if (alreadyApplied) {
+            throw new IllegalStateException("You have already applied for this scheme");
+        }
+
+        ApplicationCreateRequest request = new ApplicationCreateRequest();
+        request.setBeneficiaryId(authUser.getBeneficiaryId());
+        request.setSchemeId(schemeId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(applicationService.createApplication(request));
+    }
 }

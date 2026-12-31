@@ -32,8 +32,19 @@ public class BeneficiaryCreateRequest {
     private String email;
 
     private String address;
+
+    @jakarta.validation.constraints.NotBlank(message = "Region is required")
     private String region;
+
+    @jakarta.validation.constraints.NotNull(message = "Annual income is required")
+    @jakarta.validation.constraints.PositiveOrZero(message = "Annual income cannot be negative")
     private BigDecimal annualIncome;
+
+    @jakarta.validation.constraints.NotBlank(message = "Bank account number is required")
+    @Pattern(regexp = "\\d{9,18}", message = "Account number must be 9 to 18 digits")
     private String bankAccountNumber;
+
+    @jakarta.validation.constraints.NotBlank(message = "IFSC code is required")
+    @Pattern(regexp = "[A-Z]{4}0[A-Z0-9]{6}", message = "Enter a valid IFSC code, like SBIN0001234")
     private String ifscCode;
 }
