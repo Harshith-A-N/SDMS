@@ -4,6 +4,19 @@ A full-stack web platform that tracks government subsidy applications from regis
 
 > SDMS records approvals and payment status. It does not transfer real money.
 
+## Live demo
+
+**https://sdms-app.onrender.com**
+
+The first request may take about a minute while the server wakes up.
+
+| Role | Username | Password |
+|---|---|---|
+| Field Officer | `field1` | `Demo@123` |
+| District Officer | `district1` | `Demo@123` |
+| Finance Approver | `finance1` | `Demo@123` |
+| Beneficiary | `anitha` | `Demo@123` |
+
 ## Screenshots
 
 ### Login
